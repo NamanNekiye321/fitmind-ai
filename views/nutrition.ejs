@@ -1,0 +1,93 @@
+<%- include('partials/header') %>
+
+<div class="max-w-6xl mx-auto w-full">
+    <header class="mb-8">
+        <h2 class="text-3xl font-bold tracking-tight pt-2">Nutrition & Macro AI</h2>
+        <p class="text-text_muted">Automated food logging and meal analysis using Gemini Vision.</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- New Entry Form -->
+        <div class="card-panel lg:col-span-1 h-fit">
+            <h3 class="font-bold text-lg mb-4 text-emerald-400"><i class="fa-solid fa-camera"></i> Snap to Analyze</h3>
+            <form action="/api/nutrition/analyze" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <div class="bg-base border-2 border-dashed border-border_subtle rounded-xl p-6 text-center cursor-pointer hover:border-emerald-500/50 transition-colors relative overflow-hidden group">
+                    <input type="file" name="photo" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" id="photoInput" required>
+                    <div class="flex flex-col items-center gap-2 pointer-events-none">
+                        <i class="fa-solid fa-cloud-arrow-up text-3xl text-emerald-500/50 group-hover:text-emerald-400 transition-colors duration-300"></i>
+                        <span class="text-sm font-medium text-text_muted" id="fileNameDisplay">Upload meal photo</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-500 mb-1">Optional Description</label>
+                    <input type="text" name="description" placeholder="e.g. Scrambled eggs on toast" class="input-field">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-4 rounded-xl transition-all h-12 flex items-center justify-center">
+                    Analyze Macros <i class="fa-solid fa-microchip ml-2"></i>
+                </button>
+            </form>
+            
+            <div class="mt-8">
+                <h4 class="text-xs uppercase tracking-wider text-gray-500 mb-2">Today's Summary</h4>
+                <div class="text-3xl font-bold text-text_main mb-1">
+                    <%= mealLog ? mealLog.totalCalories : 0 %> <span class="text-sm text-text_muted font-normal">kcal</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log Display -->
+        <div class="lg:col-span-2 space-y-4">
+            <% if (mealLog && mealLog.meals && mealLog.meals.length > 0) { %>
+                <h3 class="text-lg font-bold text-text_muted mb-2">Today's Meals</h3>
+                <% mealLog.meals.forEach(meal => { %>
+                    <div class="card-panel flex gap-4 items-stretch relative overflow-hidden">
+                        <div class="w-2 bg-emerald-500 absolute left-0 top-0 bottom-0"></div>
+                        <div class="flex-1 pl-4">
+                            <h4 class="font-bold text-lg mb-1"><%= meal.name %></h4>
+                            <% if(meal.geminiAnalysis && meal.geminiAnalysis.feedback) { %>
+                                <p class="text-sm text-text_muted mb-3 italic"><i class="fa-solid fa-comment-dots text-emerald-500/50 mr-1"></i>"<%= meal.geminiAnalysis.feedback %>"</p>
+                            <% } %>
+                            
+                            <div class="flex gap-4 sm:gap-8 mt-4 border-t border-white/5 pt-3">
+                                <div>
+                                    <div class="text-xs text-gray-500 uppercase tracking-wider">Calories</div>
+                                    <div class="font-bold text-emerald-400"><%= meal.calories %></div>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-gray-500 uppercase tracking-wider">Protein</div>
+                                    <div class="font-bold"><%= meal.protein %>g</div>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-gray-500 uppercase tracking-wider">Carbs</div>
+                                    <div class="font-bold"><%= meal.carbs %>g</div>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-gray-500 uppercase tracking-wider">Fats</div>
+                                    <div class="font-bold"><%= meal.fats %>g</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="card-panel h-full flex flex-col items-center justify-center text-center text-text_muted py-20 border-dashed">
+                    <i class="fa-solid fa-utensils text-4xl mb-4 opacity-30"></i>
+                    <p class="font-medium text-lg text-text_main mb-1">No meals logged today</p>
+                    <p class="text-sm">Upload a photo of your food to get instant macro estimates.</p>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('photoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        document.getElementById('fileNameDisplay').textContent = file.name;
+        document.getElementById('fileNameDisplay').classList.add('text-emerald-400');
+    }
+});
+</script>
+
+<%- include('partials/footer') %>

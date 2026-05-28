@@ -1,0 +1,275 @@
+<%- include('partials/header') %>
+
+<div class="flex flex-col h-full max-w-4xl mx-auto w-full relative pb-4">
+    <header class="mb-4 flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold tracking-tight">AI Coach Chat</h2>
+            <p class="text-text_muted text-sm">Real-time dynamic conversations powered by Gemini.</p>
+        </div>
+        <button id="clearBtn" title="Clear chat history"
+            class="text-text_muted hover:text-red-400 transition-colors text-sm flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-red-400/10">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+            <span>Clear</span>
+        </button>
+    </header>
+
+    <div class="card-panel flex-1 flex flex-col p-0 overflow-hidden relative border border-border_subtle bg-[#0c0c12]">
+
+        <!-- Chat History -->
+        <div id="chatBox" class="flex-1 overflow-y-auto p-6 space-y-6">
+            <% if (history && history.length > 0) { %>
+                <% history.forEach(msg => { %>
+                    <% if (msg.role === 'user') { %>
+                        <div class="flex justify-end">
+                            <div class="bg-accent_primary/20 border border-accent_primary/30 text-text_main px-5 py-3 rounded-2xl rounded-tr-sm max-w-[80%] inline-block">
+                                <%- escapeHtmlServer(msg.parts[0].text) %>
+                            </div>
+                        </div>
+                    <% } else { %>
+                        <div class="flex gap-4 max-w-[90%]">
+                            <div class="w-8 h-8 rounded-full bg-accent_secondary/20 flex items-center justify-center text-accent_secondary flex-shrink-0 mt-1">
+                                <i class="fa-solid fa-robot text-sm"></i>
+                            </div>
+                            <div class="bg-white/5 border border-white/10 text-text_main px-5 py-3 rounded-2xl rounded-tl-sm prose prose-invert max-w-none">
+                                <%- renderMarkdown(msg.parts[0].text) %>
+                            </div>
+                        </div>
+                    <% } %>
+                <% }) %>
+            <% } else { %>
+                <div id="emptyState" class="text-center text-text_muted mt-20">
+                    <i class="fa-solid fa-comment-dots text-4xl mb-4 opacity-50"></i>
+                    <p>Start a conversation with your AI coach.</p>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-card border-t border-border_subtle">
+            <div class="flex items-center gap-3">
+                <input type="text" id="chatInput"
+                    placeholder="Ask about workouts, form, or nutrition..."
+                    class="input-field flex-1" autocomplete="off">
+                <button id="sendBtn"
+                    class="bg-accent_primary hover:bg-violet-500 text-white rounded-xl w-12 h-12 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-paper-plane" id="sendIcon"></i>
+                    <i class="fa-solid fa-circle-notch fa-spin hidden" id="loadingIcon"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const chatInput = document.getElementById('chatInput');
+    const chatBox   = document.getElementById('chatBox');
+    const sendBtn   = document.getElementById('sendBtn');
+    const sendIcon  = document.getElementById('sendIcon');
+    const loadingIcon = document.getElementById('loadingIcon');
+    const clearBtn  = document.getElementById('clearBtn');
+
+    // Scroll to bottom on load
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    function escapeHtml(str) {
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // Lightweight markdown → HTML (bold, italic, inline code, code blocks, bullets, numbered lists, line breaks)
+    function renderMarkdown(text) {
+        if (!text) return '';
+        let html = escapeHtml(text);
+
+        // Code blocks (``` ... ```)
+        html = html.replace(/```[\w]*\n?([\s\S]*?)```/g, (_, code) =>
+            `<pre class="bg-white/10 rounded-lg p-3 my-2 overflow-x-auto text-sm"><code>${code.trim()}</code></pre>`
+        );
+
+        // Inline code
+        html = html.replace(/`([^`]+)`/g, '<code class="bg-white/10 px-1 rounded text-sm">$1</code>');
+
+        // Bold
+        html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
+
+        // Italic
+        html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+        html = html.replace(/_(.+?)_/g, '<em>$1</em>');
+
+        // Headings (### ## #)
+        html = html.replace(/^### (.+)$/gm, '<h3 class="text-base font-semibold mt-3 mb-1">$1</h3>');
+        html = html.replace(/^## (.+)$/gm,  '<h2 class="text-lg font-semibold mt-3 mb-1">$1</h2>');
+        html = html.replace(/^# (.+)$/gm,   '<h1 class="text-xl font-bold mt-3 mb-1">$1</h1>');
+
+        // Unordered lists (- or *)
+        html = html.replace(/^[\-\*] (.+)$/gm, '<li class="ml-4 list-disc">$1</li>');
+        html = html.replace(/(<li[\s\S]*?<\/li>)/g, (match) => `<ul class="my-2 space-y-1">${match}</ul>`);
+
+        // Numbered lists
+        html = html.replace(/^\d+\. (.+)$/gm, '<li class="ml-4 list-decimal">$1</li>');
+
+        // Line breaks (double newline → paragraph break; single → <br>)
+        html = html.replace(/\n\n/g, '</p><p class="mb-2">');
+        html = html.replace(/\n/g, '<br>');
+        html = `<p class="mb-2">${html}</p>`;
+
+        return html;
+    }
+
+    function setLoading(isLoading) {
+        sendBtn.disabled = isLoading;
+        chatInput.disabled = isLoading;
+        sendIcon.classList.toggle('hidden', isLoading);
+        loadingIcon.classList.toggle('hidden', !isLoading);
+    }
+
+    function scrollBottom() {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendUserMessage(msg) {
+        const emptyState = document.getElementById('emptyState');
+        if (emptyState) emptyState.remove();
+
+        const div = document.createElement('div');
+        div.className = 'flex justify-end';
+        div.innerHTML = `
+            <div class="bg-accent_primary/20 border border-accent_primary/30 text-text_main px-5 py-3 rounded-2xl rounded-tr-sm max-w-[80%] inline-block">
+                ${escapeHtml(msg)}
+            </div>`;
+        chatBox.appendChild(div);
+        scrollBottom();
+    }
+
+    function appendAIPlaceholder() {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex gap-4 max-w-[90%] mt-4';
+        wrapper.innerHTML = `
+            <div class="w-8 h-8 rounded-full bg-accent_secondary/20 flex items-center justify-center text-accent_secondary flex-shrink-0 mt-1">
+                <i class="fa-solid fa-robot text-sm"></i>
+            </div>
+            <div class="bg-white/5 border border-white/10 text-text_main px-5 py-3 rounded-2xl rounded-tl-sm prose prose-invert max-w-none content-box">
+                <span class="animate-pulse text-text_muted">Thinking…</span>
+            </div>`;
+        chatBox.appendChild(wrapper);
+        scrollBottom();
+        return wrapper.querySelector('.content-box');
+    }
+
+    // ── Send message ─────────────────────────────────────────────────────────
+
+    async function sendMessage() {
+        const msg = chatInput.value.trim();
+        if (!msg) return;
+
+        appendUserMessage(msg);
+        chatInput.value = '';
+        setLoading(true);
+
+        const contentBox = appendAIPlaceholder();
+        let accumulatedText = '';
+
+        try {
+            const response = await fetch('/api/coach/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const reader  = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer    = '';
+
+            contentBox.innerHTML = '';
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+
+                // Split on SSE message boundaries (double newline)
+                const parts = buffer.split('\n\n');
+                buffer = parts.pop(); // keep incomplete tail
+
+                for (const part of parts) {
+                    const line = part.trim();
+                    if (!line.startsWith('data: ')) continue;
+
+                    const dataStr = line.slice(6).trim();
+                    if (dataStr === '[DONE]') break;
+
+                    try {
+                        const data = JSON.parse(dataStr);
+                        if (data.text) {
+                            accumulatedText += data.text;
+                            contentBox.innerHTML = renderMarkdown(accumulatedText);
+                            scrollBottom();
+                        }
+                    } catch (_) { /* partial JSON chunk – skip */ }
+                }
+            }
+
+            // Handle anything left in buffer
+            if (buffer.trim().startsWith('data: ')) {
+                const dataStr = buffer.trim().slice(6).trim();
+                if (dataStr && dataStr !== '[DONE]') {
+                    try {
+                        const data = JSON.parse(dataStr);
+                        if (data.text) {
+                            accumulatedText += data.text;
+                            contentBox.innerHTML = renderMarkdown(accumulatedText);
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            if (!accumulatedText) {
+                contentBox.innerHTML = '<span class="text-text_muted">No response received.</span>';
+            }
+
+        } catch (err) {
+            console.error('Chat error:', err);
+            contentBox.innerHTML = '<span class="text-red-400">Error communicating with AI. Please try again.</span>';
+        } finally {
+            setLoading(false);
+            chatInput.focus();
+            scrollBottom();
+        }
+    }
+
+    // ── Event listeners ──────────────────────────────────────────────────────
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    clearBtn.addEventListener('click', async () => {
+        if (!confirm('Clear all chat history?')) return;
+        try {
+            await fetch('/api/coach/clear', { method: 'DELETE' });
+            chatBox.innerHTML = `
+                <div id="emptyState" class="text-center text-text_muted mt-20">
+                    <i class="fa-solid fa-comment-dots text-4xl mb-4 opacity-50"></i>
+                    <p>Start a conversation with your AI coach.</p>
+                </div>`;
+        } catch (_) {
+            alert('Failed to clear chat.');
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

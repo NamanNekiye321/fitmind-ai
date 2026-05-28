@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitMind AI - Premium Coaching</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    base: '#0a0a0f',
+                    card: '#12121a',
+                    border_subtle: '#1e1e2e',
+                    accent_primary: '#7c3aed',
+                    accent_secondary: '#06b6d4',
+                    success: '#10b981',
+                    text_main: '#f1f5f9',
+                    text_muted: '#64748b'
+                },
+                fontFamily: {
+                    sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                }
+            }
+        }
+    }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            body {
+                @apply bg-base text-text_main font-sans antialiased min-h-screen flex flex-col md:flex-row;
+            }
+            .card-panel {
+                @apply bg-card border border-border_subtle rounded-2xl p-6 backdrop-blur-sm shadow-xl;
+            }
+            .btn-primary {
+                @apply bg-accent_primary hover:bg-violet-500 text-white font-medium py-2 px-4 rounded-xl transition-all duration-300;
+            }
+            .btn-secondary {
+                @apply bg-card border border-accent_secondary text-accent_secondary hover:bg-accent_secondary hover:text-base font-medium py-2 px-4 rounded-xl transition-all duration-300;
+            }
+            .input-field {
+                @apply bg-base border border-border_subtle rounded-xl px-4 py-2 w-full text-text_main focus:outline-none focus:border-accent_primary transition-colors;
+            }
+        }
+    </style>
+    <!-- Basic Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="flex flex-col md:flex-row w-full h-screen overflow-hidden">
+        <%- include('sidebar') %>
+        <main class="flex-1 right-content overflow-y-auto w-full relative p-4 md:p-8">

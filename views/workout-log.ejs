@@ -1,0 +1,111 @@
+<%- include('partials/header') %>
+
+<div class="max-w-5xl mx-auto w-full">
+    <header class="mb-6 flex justify-between items-end">
+        <div>
+            <h2 class="text-3xl font-bold tracking-tight pt-2">Workout Log</h2>
+            <p class="text-text_muted">Track history and get real-time AI recommendations.</p>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        
+        <!-- Input Form -->
+        <div class="md:col-span-1">
+            <div class="card-panel sticky top-4">
+                <h3 class="font-bold text-accent_primary mb-4 flex items-center gap-2"><i class="fa-solid fa-plus"></i> New Entry</h3>
+                <form action="/api/workout/log" method="POST" class="space-y-4">
+                    <div>
+                        <label class="block text-xs uppercase text-gray-500 mb-1">Exercise</label>
+                        <input type="text" name="exercise" class="input-field" required placeholder="Bench Press">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs uppercase text-gray-500 mb-1">Sets</label>
+                            <input type="number" name="sets" class="input-field" required min="1">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase text-gray-500 mb-1">Reps</label>
+                            <input type="text" name="reps" class="input-field" required placeholder="8-10">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs uppercase text-gray-500 mb-1">Weight</label>
+                            <input type="text" name="weight" class="input-field" placeholder="100 lbs/kg">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase text-gray-500 mb-1">RPE (1-10)</label>
+                            <input type="number" name="rpe" class="input-field" placeholder="8" min="1" max="10">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs uppercase text-gray-500 mb-1">Duration (m)</label>
+                            <input type="number" name="duration" class="input-field" placeholder="45">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase text-gray-500 mb-1">Mood</label>
+                            <select name="mood" class="input-field appearance-none">
+                                <option>Great</option>
+                                <option>Good</option>
+                                <option>Tired</option>
+                                <option>Sore</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full btn-primary h-12 mt-4">Save Session</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="md:col-span-2 space-y-4">
+            <% if (logs && logs.length > 0) { %>
+                <% logs.forEach(log => { %>
+                    <div class="card-panel relative pl-12 overflow-hidden group">
+                        <div class="absolute left-0 top-0 bottom-0 w-8 bg-black flex justify-center border-r border-border_subtle z-10">
+                            <div class="h-full w-px bg-white/10"></div>
+                            <div class="absolute top-6 w-3 h-3 rounded-full bg-accent_primary ring-4 ring-black"></div>
+                        </div>
+                        
+                        <div class="flex justify-between items-start mb-2 relative z-10">
+                            <span class="text-sm text-text_muted">
+                                <%= log.date.toLocaleDateString() %> • <span class="capitalize"><%= log.mood || 'Good' %></span>
+                            </span>
+                            <% if (log.duration) { %>
+                                <span class="text-xs font-mono bg-white/5 py-1 px-2 rounded text-gray-400"><i class="fa-regular fa-clock"></i> <%= log.duration %>m</span>
+                            <% } %>
+                        </div>
+
+                        <% if (log.exercises && log.exercises.length > 0) { %>
+                            <div class="space-y-2 relative z-10">
+                                <% log.exercises.forEach(ex => { %>
+                                    <div class="flex items-center justify-between text-text_main font-medium border border-white/5 bg-white/5 px-4 py-2 rounded-lg">
+                                        <span><%= ex.name %></span>
+                                        <div class="text-sm text-gray-400 font-mono tracking-tight">
+                                            <%= ex.sets %> × <%= ex.reps %> @ <%= ex.weight || '--' %>
+                                        </div>
+                                    </div>
+                                <% }) %>
+                            </div>
+                        <% } %>
+
+                        <% if (log.aiRecommendation) { %>
+                            <div class="mt-4 p-3 bg-accent_primary/10 border-l-2 border-accent_primary rounded-r-lg text-sm text-accent_secondary italic relative z-10">
+                                <%= log.aiRecommendation %>
+                            </div>
+                        <% } %>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="card-panel py-20 text-center border-dashed border-border_subtle text-text_muted">
+                    <i class="fa-solid fa-list text-4xl mb-3 opacity-30"></i>
+                    <p>No workout history found. Start logging!</p>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
